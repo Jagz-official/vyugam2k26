@@ -47,11 +47,11 @@ export function Footer() {
                 Ms Harthika N &mdash; 63697 76459
               </a>
               <a
-                href="mailto:viyugam2026@pacet.edu"
+                href="mailto:vyugam2k26@gmail.com"
                 className="flex items-center gap-3 text-sm text-muted-foreground transition-colors hover:text-primary"
               >
                 <Mail className="h-4 w-4 text-primary/60" />
-                viyugam2026@pacet.edu
+                vyugam2k26@gmail.com
               </a>
             </div>
           </div>
