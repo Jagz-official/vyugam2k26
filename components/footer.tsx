@@ -95,7 +95,7 @@ export function Footer() {
 
         <div className="mt-12 border-t border-border pt-6 text-center">
           <p className="text-xs text-muted-foreground">
-            &copy; 2026 VYUGAM IT Symposium &mdash; P.A. College of Engineering and Technology . All Rights Reserved.
+            &copy; 2026 VYUGAM IT Symposium &mdash;  All Rights Reserved.
           </p>
         </div>
       </div>

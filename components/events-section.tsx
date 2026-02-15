@@ -19,6 +19,8 @@ import {
   ArrowLeft,
 } from "lucide-react"
 
+const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzbFoUJKESnbIuxqA6C8fZsQTTJZQs_MQ855uEiaeD7rMvTni1y8r8soA2xdl7t0TPO/exec"
+
 const events = [
   {
     name: "Insight Arena",
@@ -62,6 +64,16 @@ const events = [
   },
 ]
 
+interface TeamMember {
+  fullName: string
+  email: string
+  phone: string
+  college: string
+  department: string
+  year: string
+}
+
+
 /* ─── 3-Layer Flip Card ──────────────────────────────────────────── */
 
 function ThreeLayerCard({
@@ -76,28 +88,40 @@ function ThreeLayerCard({
 
   // form state
   const [fullName, setFullName] = useState("")
+  const [teamName, setTeamName] = useState("")
   const [email, setEmail] = useState("")
   const [phone, setPhone] = useState("")
   const [college, setCollege] = useState("")
   const [department, setDepartment] = useState("")
   const [year, setYear] = useState("")
-  const [teamMembers, setTeamMembers] = useState<string[]>(
-    Array(Math.max(0, event.teamSize - 1)).fill("")
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>(
+
+    Array.from({ length: Math.max(0, event.teamSize - 1) }, () => ({
+      fullName: "",
+      email: "",
+      phone: "",
+      college: "",
+      department: "",
+      year: "",
+    }))
   )
+
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
 
-  const updateTeamMember = useCallback((index: number, value: string) => {
+  const updateTeamMember = useCallback((index: number, field: keyof TeamMember, value: string) => {
     setTeamMembers((prev) => {
       const next = [...prev]
-      next[index] = value
+      next[index] = { ...next[index], [field]: value }
       return next
     })
   }, [])
 
+
   const validate = (): boolean => {
     const e: Record<string, string> = {}
+    if ((event.name === "Insight Arena" || event.name === "BrainBlitz") && !teamName.trim()) e.teamName = "Required"
     if (!fullName.trim()) e.fullName = "Required"
     if (!email.trim()) e.email = "Required"
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = "Invalid email"
@@ -107,8 +131,16 @@ function ThreeLayerCard({
     if (!department.trim()) e.department = "Required"
     if (!year) e.year = "Required"
     teamMembers.forEach((m, i) => {
-      if (!m.trim()) e[`team-${i}`] = "Required"
+      if (!m.fullName.trim()) e[`team${i}-fullName`] = "Required"
+      if (!m.email.trim()) e[`team${i}-email`] = "Required"
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.email)) e[`team${i}-email`] = "Invalid email"
+      if (!m.phone.trim()) e[`team${i}-phone`] = "Required"
+      else if (!/^\d{10}$/.test(m.phone.replace(/\D/g, ""))) e[`team${i}-phone`] = "10 digits required"
+      if (!m.college.trim()) e[`team${i}-college`] = "Required"
+      if (!m.department.trim()) e[`team${i}-department`] = "Required"
+      if (!m.year) e[`team${i}-year`] = "Required"
     })
+
     setErrors(e)
     return Object.keys(e).length === 0
   }
@@ -117,27 +149,72 @@ function ThreeLayerCard({
     ev.preventDefault()
     if (!validate()) return
     setIsSubmitting(true)
-    await new Promise((r) => setTimeout(r, 1500))
-    setIsSubmitting(false)
-    setIsSuccess(true)
+
+    try {
+      // Create a FormData object to handle the submission
+      // Note: We use the default CORS mode (not no-cors) to get the response status.
+      // We do NOT set Content-Type to application/json to avoid triggering a CORS preflight (OPTIONS request).
+      // Google Apps Script handles simple POST requests (text/plain) well.
+      const response = await fetch(GOOGLE_SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          eventName: event.name,
+          teamName: (event.name === "Insight Arena" || event.name === "BrainBlitz") ? teamName : "",
+          fullName,
+          email,
+          phone,
+          college,
+          department,
+          year,
+          teamMembers,
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error(`Server responded with ${response.status}`)
+      }
+
+      const result = await response.json()
+      if (result.result !== "success") {
+        throw new Error(result.error || "Unknown error from script")
+      }
+
+      setIsSubmitting(false)
+      setIsSuccess(true)
+    } catch (error) {
+      console.error("Error submitting form:", error)
+      setIsSubmitting(false)
+      alert("Something went wrong. Please try again.")
+    }
   }
 
   const resetForm = () => {
     setFullName("")
+    setTeamName("")
     setEmail("")
     setPhone("")
     setCollege("")
     setDepartment("")
     setYear("")
-    setTeamMembers(Array(Math.max(0, event.teamSize - 1)).fill(""))
+    setTeamMembers(
+
+      Array.from({ length: Math.max(0, event.teamSize - 1) }, () => ({
+        fullName: "",
+        email: "",
+        phone: "",
+        college: "",
+        department: "",
+        year: "",
+      }))
+    )
+
     setErrors({})
     setIsSuccess(false)
     setLayer(0)
   }
 
   const inputCls = (hasErr: boolean) =>
-    `w-full rounded-lg border px-3 py-2 text-xs text-foreground outline-none transition-all placeholder:text-muted-foreground/40 focus:border-primary focus:shadow-[0_0_12px_hsl(189_100%_50%/0.2)] ${
-      hasErr ? "border-destructive/60 bg-destructive/5" : "border-border bg-secondary"
+    `w-full rounded-lg border px-3 py-2 text-xs text-foreground outline-none transition-all placeholder:text-muted-foreground/40 focus:border-primary focus:shadow-[0_0_12px_hsl(189_100%_50%/0.2)] ${hasErr ? "border-destructive/60 bg-destructive/5" : "border-border bg-secondary"
     }`
 
   return (
@@ -297,163 +374,268 @@ function ThreeLayerCard({
                 <form
                   onSubmit={handleSubmit}
                   noValidate
-                  className="flex flex-1 flex-col gap-2.5"
+                  className="flex h-full flex-col overflow-hidden"
                 >
-                  <div>
-                    <input
-                      type="text"
-                      value={fullName}
-                      onChange={(e) => {
-                        setFullName(e.target.value)
-                        if (errors.fullName) setErrors((p) => ({ ...p, fullName: "" }))
-                      }}
-                      className={inputCls(!!errors.fullName)}
-                      placeholder="Full Name *"
-                    />
-                    {errors.fullName && (
-                      <p className="mt-0.5 flex items-center gap-1 text-[10px] text-destructive">
-                        <AlertCircle className="h-2.5 w-2.5" />
-                        {errors.fullName}
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => {
-                        setEmail(e.target.value)
-                        if (errors.email) setErrors((p) => ({ ...p, email: "" }))
-                      }}
-                      className={inputCls(!!errors.email)}
-                      placeholder="Email *"
-                    />
-                    {errors.email && (
-                      <p className="mt-0.5 flex items-center gap-1 text-[10px] text-destructive">
-                        <AlertCircle className="h-2.5 w-2.5" />
-                        {errors.email}
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <input
-                      type="tel"
-                      value={phone}
-                      onChange={(e) => {
-                        setPhone(e.target.value)
-                        if (errors.phone) setErrors((p) => ({ ...p, phone: "" }))
-                      }}
-                      className={inputCls(!!errors.phone)}
-                      placeholder="Phone Number *"
-                    />
-                    {errors.phone && (
-                      <p className="mt-0.5 flex items-center gap-1 text-[10px] text-destructive">
-                        <AlertCircle className="h-2.5 w-2.5" />
-                        {errors.phone}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div>
-                      <input
-                        type="text"
-                        value={college}
-                        onChange={(e) => {
-                          setCollege(e.target.value)
-                          if (errors.college) setErrors((p) => ({ ...p, college: "" }))
-                        }}
-                        className={inputCls(!!errors.college)}
-                        placeholder="College *"
-                      />
-                    </div>
-                    <div>
-                      <input
-                        type="text"
-                        value={department}
-                        onChange={(e) => {
-                          setDepartment(e.target.value)
-                          if (errors.department) setErrors((p) => ({ ...p, department: "" }))
-                        }}
-                        className={inputCls(!!errors.department)}
-                        placeholder="Dept *"
-                      />
-                    </div>
-                  </div>
-
-                  <select
-                    value={year}
-                    onChange={(e) => {
-                      setYear(e.target.value)
-                      if (errors.year) setErrors((p) => ({ ...p, year: "" }))
-                    }}
-                    className={`${inputCls(!!errors.year)} appearance-none`}
-                  >
-                    <option value="" className="bg-card text-muted-foreground">
-                      Year of Study *
-                    </option>
-                    <option value="1" className="bg-card text-foreground">
-                      1st Year
-                    </option>
-                    <option value="2" className="bg-card text-foreground">
-                      2nd Year
-                    </option>
-                    <option value="3" className="bg-card text-foreground">
-                      3rd Year
-                    </option>
-                    <option value="4" className="bg-card text-foreground">
-                      4th Year
-                    </option>
-                  </select>
-
-                  {/* Dynamic team member fields */}
-                  {event.teamSize > 1 && (
-                    <div className="flex flex-col gap-2">
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                        Team Members
-                      </p>
-                      {teamMembers.map((member, idx) => (
-                        <div key={idx}>
+                  <div className="flex-1 overflow-y-auto px-1 py-1 pr-2 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-primary/20">
+                    <div className="flex flex-col gap-2.5">
+                      {(event.name === "Insight Arena" || event.name === "BrainBlitz") && (
+                        <div>
                           <input
                             type="text"
-                            value={member}
+                            value={teamName}
                             onChange={(e) => {
-                              updateTeamMember(idx, e.target.value)
-                              if (errors[`team-${idx}`])
-                                setErrors((p) => ({ ...p, [`team-${idx}`]: "" }))
+                              setTeamName(e.target.value)
+                              if (errors.teamName) setErrors((p) => ({ ...p, teamName: "" }))
                             }}
-                            className={inputCls(!!errors[`team-${idx}`])}
-                            placeholder={`Member ${idx + 2} name *`}
+                            className={inputCls(!!errors.teamName)}
+                            placeholder="Team Name *"
                           />
-                          {errors[`team-${idx}`] && (
+                          {errors.teamName && (
                             <p className="mt-0.5 flex items-center gap-1 text-[10px] text-destructive">
                               <AlertCircle className="h-2.5 w-2.5" />
-                              {errors[`team-${idx}`]}
+                              {errors.teamName}
                             </p>
                           )}
                         </div>
-                      ))}
-                    </div>
-                  )}
+                      )}
+                      <div>
+                        <input
+                          type="text"
+                          value={fullName}
+                          onChange={(e) => {
+                            setFullName(e.target.value)
+                            if (errors.fullName) setErrors((p) => ({ ...p, fullName: "" }))
+                          }}
+                          className={inputCls(!!errors.fullName)}
+                          placeholder="Full Name *"
+                        />
+                        {errors.fullName && (
+                          <p className="mt-0.5 flex items-center gap-1 text-[10px] text-destructive">
+                            <AlertCircle className="h-2.5 w-2.5" />
+                            {errors.fullName}
+                          </p>
+                        )}
+                      </div>
 
-                  <motion.button
-                    type="submit"
-                    disabled={isSubmitting}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    className="mt-auto w-full rounded-xl bg-primary py-2.5 text-xs font-bold uppercase tracking-wider text-primary-foreground shadow-[0_4px_16px_hsl(189_100%_50%/0.25)] transition-all hover:shadow-[0_4px_24px_hsl(189_100%_50%/0.4)] disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {isSubmitting ? (
-                      <span className="flex items-center justify-center gap-2">
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        Submitting...
-                      </span>
-                    ) : (
-                      "Submit Registration"
-                    )}
-                  </motion.button>
+                      <div>
+                        <input
+                          type="email"
+                          value={email}
+                          onChange={(e) => {
+                            setEmail(e.target.value)
+                            if (errors.email) setErrors((p) => ({ ...p, email: "" }))
+                          }}
+                          className={inputCls(!!errors.email)}
+                          placeholder="Email *"
+                        />
+                        {errors.email && (
+                          <p className="mt-0.5 flex items-center gap-1 text-[10px] text-destructive">
+                            <AlertCircle className="h-2.5 w-2.5" />
+                            {errors.email}
+                          </p>
+                        )}
+                      </div>
+
+                      <div>
+                        <input
+                          type="tel"
+                          value={phone}
+                          onChange={(e) => {
+                            setPhone(e.target.value)
+                            if (errors.phone) setErrors((p) => ({ ...p, phone: "" }))
+                          }}
+                          className={inputCls(!!errors.phone)}
+                          placeholder="Phone Number *"
+                        />
+                        {errors.phone && (
+                          <p className="mt-0.5 flex items-center gap-1 text-[10px] text-destructive">
+                            <AlertCircle className="h-2.5 w-2.5" />
+                            {errors.phone}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <div>
+                          <input
+                            type="text"
+                            value={college}
+                            onChange={(e) => {
+                              setCollege(e.target.value)
+                              if (errors.college) setErrors((p) => ({ ...p, college: "" }))
+                            }}
+                            className={inputCls(!!errors.college)}
+                            placeholder="College *"
+                          />
+                        </div>
+                        <div>
+                          <input
+                            type="text"
+                            value={department}
+                            onChange={(e) => {
+                              setDepartment(e.target.value)
+                              if (errors.department) setErrors((p) => ({ ...p, department: "" }))
+                            }}
+                            className={inputCls(!!errors.department)}
+                            placeholder="Dept *"
+                          />
+                        </div>
+                      </div>
+
+                      <select
+                        value={year}
+                        onChange={(e) => {
+                          setYear(e.target.value)
+                          if (errors.year) setErrors((p) => ({ ...p, year: "" }))
+                        }}
+                        className={`${inputCls(!!errors.year)} appearance-none`}
+                      >
+                        <option value="" className="bg-card text-muted-foreground">
+                          Year of Study *
+                        </option>
+                        <option value="1" className="bg-card text-foreground">
+                          1st Year
+                        </option>
+                        <option value="2" className="bg-card text-foreground">
+                          2nd Year
+                        </option>
+                        <option value="3" className="bg-card text-foreground">
+                          3rd Year
+                        </option>
+                        <option value="4" className="bg-card text-foreground">
+                          4th Year
+                        </option>
+                      </select>
+
+                      {/* Dynamic team member fields */}
+                      {event.teamSize > 1 && (
+                        <div className="flex flex-col gap-2">
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                            Team Members
+                          </p>
+                          {teamMembers.map((member, idx) => (
+                            <div key={idx} className="space-y-2.5 border-t border-border/50 pt-4">
+                              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/80">
+                                Member {idx + 2}
+                              </p>
+
+                              {/* Name */}
+                              <div>
+                                <input
+                                  type="text"
+                                  value={member.fullName}
+                                  onChange={(e) => updateTeamMember(idx, "fullName", e.target.value)}
+                                  className={inputCls(!!errors[`team${idx}-fullName`])}
+                                  placeholder="Full Name *"
+                                />
+                                {errors[`team${idx}-fullName`] && (
+                                  <p className="mt-0.5 flex items-center gap-1 text-[10px] text-destructive">
+                                    <AlertCircle className="h-2.5 w-2.5" />
+                                    {errors[`team${idx}-fullName`]}
+                                  </p>
+                                )}
+                              </div>
+
+                              {/* Email & Phone */}
+                              <div className="grid grid-cols-2 gap-2.5">
+                                <div>
+                                  <input
+                                    type="email"
+                                    value={member.email}
+                                    onChange={(e) => updateTeamMember(idx, "email", e.target.value)}
+                                    className={inputCls(!!errors[`team${idx}-email`])}
+                                    placeholder="Email *"
+                                  />
+                                  {errors[`team${idx}-email`] && (
+                                    <p className="mt-0.5 text-[10px] text-destructive">
+                                      {errors[`team${idx}-email`]}
+                                    </p>
+                                  )}
+                                </div>
+                                <div>
+                                  <input
+                                    type="tel"
+                                    value={member.phone}
+                                    onChange={(e) => updateTeamMember(idx, "phone", e.target.value)}
+                                    className={inputCls(!!errors[`team${idx}-phone`])}
+                                    placeholder="Phone *"
+                                  />
+                                  {errors[`team${idx}-phone`] && (
+                                    <p className="mt-0.5 text-[10px] text-destructive">
+                                      {errors[`team${idx}-phone`]}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+
+                              {/* College & Dept */}
+                              <div className="grid grid-cols-2 gap-2.5">
+                                <input
+                                  type="text"
+                                  value={member.college}
+                                  onChange={(e) => updateTeamMember(idx, "college", e.target.value)}
+                                  className={inputCls(!!errors[`team${idx}-college`])}
+                                  placeholder="College *"
+                                />
+                                <input
+                                  type="text"
+                                  value={member.department}
+                                  onChange={(e) => updateTeamMember(idx, "department", e.target.value)}
+                                  className={inputCls(!!errors[`team${idx}-department`])}
+                                  placeholder="Dept *"
+                                />
+                              </div>
+
+                              {/* Year */}
+                              <div>
+                                <select
+                                  value={member.year}
+                                  onChange={(e) => updateTeamMember(idx, "year", e.target.value)}
+                                  className={`${inputCls(!!errors[`team${idx}-year`])} appearance-none`}
+                                >
+                                  <option value="" className="bg-card text-muted-foreground">
+                                    Year *
+                                  </option>
+                                  <option value="1" className="bg-card text-foreground">
+                                    1st Year
+                                  </option>
+                                  <option value="2" className="bg-card text-foreground">
+                                    2nd Year
+                                  </option>
+                                  <option value="3" className="bg-card text-foreground">
+                                    3rd Year
+                                  </option>
+                                  <option value="4" className="bg-card text-foreground">
+                                    4th Year
+                                  </option>
+                                </select>
+                              </div>
+                            </div>
+                          ))}
+
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-primary/10 bg-card relative z-50">
+                    <motion.button
+                      type="submit"
+                      disabled={isSubmitting}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      className="w-full rounded-xl bg-primary py-2.5 text-xs font-bold uppercase tracking-wider text-primary-foreground shadow-[0_4px_16px_hsl(189_100%_50%/0.25)] transition-all hover:shadow-[0_4px_24px_hsl(189_100%_50%/0.4)] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {isSubmitting ? (
+                        <span className="flex items-center justify-center gap-2">
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          Submitting...
+                        </span>
+                      ) : (
+                        "Submit Registration"
+                      )}
+                    </motion.button>
+                  </div>
                 </form>
               </>
             )}
@@ -559,11 +741,10 @@ export function EventsSection() {
               <button
                 key={i}
                 onClick={() => setActiveIndex(i)}
-                className={`h-2.5 rounded-full transition-all ${
-                  i === activeIndex
-                    ? "w-8 bg-primary shadow-[0_0_10px_hsl(189_100%_50%/0.4)]"
-                    : "w-2.5 bg-muted hover:bg-muted-foreground/30"
-                }`}
+                className={`h-2.5 rounded-full transition-all ${i === activeIndex
+                  ? "w-8 bg-primary shadow-[0_0_10px_hsl(189_100%_50%/0.4)]"
+                  : "w-2.5 bg-muted hover:bg-muted-foreground/30"
+                  }`}
                 aria-label={`Go to event ${i + 1}`}
               />
             ))}

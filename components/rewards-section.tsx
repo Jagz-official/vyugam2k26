@@ -1,18 +1,26 @@
 "use client"
 
+import { useState, useEffect } from "react"
 import { motion } from "framer-motion"
 import { Trophy, Award, Star, Sparkles } from "lucide-react"
 
-const sparkles = Array.from({ length: 20 }, (_, i) => ({
-  id: i,
-  x: Math.random() * 100,
-  y: Math.random() * 100,
-  delay: Math.random() * 3,
-  duration: 2 + Math.random() * 2,
-  size: 2 + Math.random() * 4,
-}))
+function generateSparkles() {
+  return Array.from({ length: 20 }, (_, i) => ({
+    id: i,
+    x: Math.random() * 100,
+    y: Math.random() * 100,
+    delay: Math.random() * 3,
+    duration: 2 + Math.random() * 2,
+    size: 2 + Math.random() * 4,
+  }))
+}
 
 export function RewardsSection() {
+  const [sparkles, setSparkles] = useState<ReturnType<typeof generateSparkles>>([])
+
+  useEffect(() => {
+    setSparkles(generateSparkles())
+  }, [])
   return (
     <section id="rewards" className="relative overflow-hidden px-6 py-24">
       {/* Background glows */}

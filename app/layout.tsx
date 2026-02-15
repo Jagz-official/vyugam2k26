@@ -20,6 +20,9 @@ export const metadata: Metadata = {
   title: 'VIYUGAM - IT Symposium 2026',
   description:
     'VIYUGAM - Strategic Vision, Intelligent Innovation. College IT Symposium featuring coding challenges, design contests, and more.',
+  icons: {
+    icon: '/favicon.svg',
+  },
 }
 
 export const viewport: Viewport = {

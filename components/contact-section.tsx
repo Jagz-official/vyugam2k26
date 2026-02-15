@@ -74,7 +74,7 @@ export function ContactSection() {
           <div className="flex items-center gap-3">
             <MapPin className="h-5 w-5 text-primary/60" />
             <span className="text-sm text-muted-foreground">
-              P.A. College of Engineering and Technology (Autonomous)
+
             </span>
           </div>
           <div className="flex items-center gap-3">
@@ -83,7 +83,7 @@ export function ContactSection() {
               href="mailto:viyugam2026@pacet.edu"
               className="text-sm text-muted-foreground transition-colors hover:text-primary"
             >
-               vyugam2k26@gmail.com
+              vyugam2k26@gmail.com
             </a>
           </div>
         </motion.div>

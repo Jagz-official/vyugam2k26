@@ -7,12 +7,21 @@ export function AnimatedOwl() {
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 })
   const [direction, setDirection] = useState<"left" | "right">("right")
   const [isRunning, setIsRunning] = useState(false)
+  const [mounted, setMounted] = useState(false)
   const prevX = useRef(0)
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const springConfig = { damping: 20, stiffness: 150, mass: 0.5 }
-  const catX = useSpring(useMotionValue(typeof window !== "undefined" ? window.innerWidth * 0.8 : 800), springConfig)
-  const catY = useSpring(useMotionValue(typeof window !== "undefined" ? window.innerHeight * 0.8 : 600), springConfig)
+  const motionX = useMotionValue(0)
+  const motionY = useMotionValue(0)
+  const catX = useSpring(motionX, springConfig)
+  const catY = useSpring(motionY, springConfig)
+
+  useEffect(() => {
+    motionX.set(window.innerWidth * 0.8)
+    motionY.set(window.innerHeight * 0.8)
+    setMounted(true)
+  }, [motionX, motionY])
 
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
@@ -35,6 +44,8 @@ export function AnimatedOwl() {
     catX.set(mousePos.x - 30)
     catY.set(mousePos.y + 20)
   }, [mousePos, catX, catY])
+
+  if (!mounted) return null
 
   return (
     <motion.div
@@ -75,6 +86,7 @@ export function AnimatedOwl() {
             strokeWidth="2.5"
             strokeLinecap="round"
             fill="none"
+            initial={{ d: "M4 28 Q-2 16 6 12 Q10 10 10 18" }}
             animate={
               isRunning
                 ? { d: ["M4 28 Q-2 16 6 12 Q10 10 10 18", "M4 28 Q-4 20 2 14 Q8 8 10 18", "M4 28 Q-2 16 6 12 Q10 10 10 18"] }
