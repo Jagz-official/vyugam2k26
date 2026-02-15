@@ -74,7 +74,7 @@ export function ContactSection() {
           <div className="flex items-center gap-3">
             <MapPin className="h-5 w-5 text-primary/60" />
             <span className="text-sm text-muted-foreground">
-
+                Pollachi, Coimbatore
             </span>
           </div>
           <div className="flex items-center gap-3">
