@@ -48,7 +48,7 @@ const events = [
   },
   {
     name: "Frontend Fusion",
-    type: "UI UX Challenge",
+    type: "AI Prompting Challenge",
     teamSize: 1,
     icon: Globe,
     guidelines:
