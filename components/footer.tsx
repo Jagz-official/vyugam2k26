@@ -37,7 +37,7 @@ export function Footer() {
                 className="flex items-center gap-3 text-sm text-muted-foreground transition-colors hover:text-primary"
               >
                 <Phone className="h-4 w-4 text-primary/60" />
-                Mrs Guru Raaj K &mdash; 80725 49057
+                Mr Guru Raaj K &mdash; 80725 49057
               </a>
               <a
                 href="tel:+916369776459"
@@ -63,21 +63,21 @@ export function Footer() {
             </h4>
             <div className="mt-4 flex gap-3">
               <a
-                href="#"
+                href="https://www.linkedin.com/in/pacet-pollachi-5a003a2b7"
                 aria-label="LinkedIn"
                 className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card/30 text-muted-foreground transition-all hover:border-primary/30 hover:text-primary"
               >
                 <Linkedin className="h-4 w-4" />
               </a>
               <a
-                href="#"
+                href="https://www.instagram.com/pacet_castle"
                 aria-label="Instagram"
                 className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card/30 text-muted-foreground transition-all hover:border-primary/30 hover:text-primary"
               >
                 <Instagram className="h-4 w-4" />
               </a>
               <a
-                href="mailto:viyugam2026@pacet.edu"
+                href="mailto:vyugam2k26@gmail.com"
                 aria-label="Email"
                 className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card/30 text-muted-foreground transition-all hover:border-primary/30 hover:text-primary"
               >
