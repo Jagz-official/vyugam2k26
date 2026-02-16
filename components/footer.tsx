@@ -37,7 +37,7 @@ export function Footer() {
                 className="flex items-center gap-3 text-sm text-muted-foreground transition-colors hover:text-primary"
               >
                 <Phone className="h-4 w-4 text-primary/60" />
-                Mrs Guru Raaj K &mdash; 80725 49057
+                Mr Guru Raaj K &mdash; 80725 49057
               </a>
               <a
                 href="tel:+916369776459"
